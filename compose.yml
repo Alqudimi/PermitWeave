@@ -1,0 +1,13 @@
+services:
+  permitweave:
+    build: .
+    ports:
+      - "127.0.0.1:8787:8787"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - permitweave-data:/data
+
+volumes:
+  permitweave-data:
