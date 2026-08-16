@@ -1,0 +1,9 @@
+{
+  "request_id": "demo-read-001",
+  "actor": "developer-agent",
+  "tool": "read_repository",
+  "arguments": {"path": "src/permitweave/domain/models.py", "token": "never-persist-this"},
+  "capabilities": ["repo:read"],
+  "side_effect": "PURE",
+  "correlation_id": "demo-session"
+}

@@ -1,0 +1,23 @@
+schema_version: 1
+default_effect: DENY
+redacted_fields:
+  - token
+  - api_key
+rules:
+  - id: allow-read-repository
+    effect: ALLOW
+    tools: [read_repository]
+    required_capabilities: [repo:read]
+    side_effects: [PURE]
+    reason: Read-only repository access is allowed.
+  - id: approve-publish
+    effect: REQUIRE_APPROVAL
+    tools: [publish_release]
+    required_capabilities: [release:publish]
+    side_effects: [EXTERNAL_WRITE]
+    approval_group: release-managers
+    reason: Publishing an external release requires release-manager approval.
+  - id: deny-destructive
+    effect: DENY
+    side_effects: [DESTRUCTIVE]
+    reason: Destructive actions are denied by the baseline policy.
