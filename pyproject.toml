@@ -1,0 +1,65 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "permitweave"
+version = "0.1.0"
+description = "Local-first, explainable runtime policy gateway for AI tool calls"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "Abdulaziz Alqudimi" }]
+dependencies = [
+  "click>=8.1,<9",
+  "fastapi>=0.115,<1",
+  "pydantic>=2.8,<3",
+  "uvicorn[standard]>=0.30,<1",
+  "PyYAML>=6.0,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<9",
+  "pytest-cov>=5,<6",
+  "ruff>=0.6,<1",
+  "mypy>=1.11,<2",
+  "httpx>=0.27,<1",
+  "pip-audit>=2.7,<3",
+  "types-PyYAML>=6.0,<7",
+  "build>=1.2,<2",
+]
+
+[project.scripts]
+permitweave = "permitweave.interfaces.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/permitweave"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S603", "S607"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+
+[tool.coverage.run]
+source = ["permitweave"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
