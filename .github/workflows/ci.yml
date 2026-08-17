@@ -27,6 +27,14 @@ jobs:
         run: mypy src
       - name: Tests and coverage
         run: pytest --cov=permitweave --cov-report=term-missing
+      - name: Policy contract tests
+        run: permitweave test-policy examples/policy.yml examples/policy-tests.yml --format junit --output policy-contracts.xml
+      - name: Upload policy contract report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-contract-report
+          path: policy-contracts.xml
       - name: Dependency audit
         run: pip-audit
       - name: Build

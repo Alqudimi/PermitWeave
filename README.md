@@ -21,6 +21,8 @@ Static capability scanners answer what an agent *could* reach, while observabili
 | Redacted receipts | Sensitive-looking arguments are redacted before persistence. |
 | Tamper evidence | Canonical JSON and a hash chain detect receipt modification. |
 | CLI and HTTP | The same application service powers automation and local gateway use. |
+| Policy contract tests | Declarative allow/deny/approval cases become a deterministic CI gate. |
+| Side-effect-free explain | Inspect a decision without writing receipts or executing tools. |
 
 ## Quick start
 
@@ -33,7 +35,9 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install -e '.[dev]'
 permitweave validate examples/policy.yml
+permitweave explain examples/policy.yml examples/read-request.json
 permitweave decide examples/policy.yml examples/read-request.json
+permitweave test-policy examples/policy.yml examples/policy-tests.yml
 permitweave verify-receipts .permitweave/receipts.jsonl
 ```
 
@@ -49,7 +53,7 @@ curl -s -X POST http://127.0.0.1:8787/v1/decisions \
   -d @examples/read-request.json
 ```
 
-The HTTP surface is intentionally small: `GET /health`, `POST /v1/policies/validate`, `POST /v1/decisions`, and `GET /v1/receipts/verify`. Invalid payloads use FastAPI's structured validation response; domain errors fail closed with a stable code.
+The HTTP surface is intentionally small: `GET /health`, `POST /v1/policies/validate`, `POST /v1/decisions/explain`, `POST /v1/decisions`, and `GET /v1/receipts/verify`. The explain endpoint is side-effect-free; the decision endpoint appends a redacted receipt. Invalid payloads use FastAPI's structured validation response; domain errors fail closed with a stable code.
 
 ## Policy example
 
@@ -73,6 +77,18 @@ rules:
 
 Rules are evaluated in declaration order. Empty selectors mean “any value” for that selector. A request that matches no rule receives the policy's `default_effect`, which is `DENY` in the recommended secure baseline.
 
+## Policy Contract Testing
+
+A policy is not complete when it parses; its intended behavior should be executable as a regression contract. `examples/policy-tests.yml` defines expected effects, reason codes, and matched rules. The same production decision engine runs these cases locally and in CI:
+
+```bash
+permitweave test-policy examples/policy.yml examples/policy-tests.yml
+permitweave test-policy examples/policy.yml examples/policy-tests.yml \
+  --format junit --output policy-contracts.xml
+```
+
+A changed policy that breaks an expected allow, deny, or approval decision exits with code `1`. JSON is convenient for automation, while JUnit integrates with CI test reporting. This feature deliberately does not call an LLM or execute any tool.
+
 ## Architecture
 
 ```text
@@ -81,10 +97,13 @@ CLI / HTTP adapter
         v
 Boundary validation -> ToolCallRequest -> CompiledPolicy -> DecisionEngine
                                                         |
-                                                        +--> Decision
-                                                        |
-                                                        v
-                                          Redaction -> Hash-linked receipt
+                         +------------------------------+------------------+
+                         |                                                 |
+                   explain (no I/O)                              decide -> redaction
+                                                                           |
+                                                                    hash-linked receipt
+
+Policy contract suite -> same DecisionEngine -> JSON/JUnit CI report
 ```
 
 The domain models and decision engine do not depend on FastAPI, Click, filesystem paths, subprocesses, sockets, or model APIs. Adapters are responsible for parsing and transport; the application layer coordinates use cases; the receipt sink is append-only and verifiable.
@@ -98,17 +117,18 @@ PermitWeave never executes a requested tool, follows a URL, imports user modules
 ```bash
 make install
 make test
+make contract-test
 make lint
 make typecheck
 make audit
 make build
 ```
 
-Tests cover policy precedence, default deny, approval gates, destructive side effects, malformed input, redaction, receipt integrity, API behavior, and regression paths. Performance claims are intentionally omitted until benchmark data is published.
+Tests cover policy precedence, default deny, approval gates, destructive side effects, malformed input, redaction, receipt integrity, API behavior, contract mismatches, JUnit output, and regression paths. Run `make benchmark` to measure the local decision path; the script reports median, p95, and maximum latency without turning one machine's result into a universal performance claim. A representative local run over 1,000 decisions reported median 0.0069 ms and p95 0.0108 ms; rerun it on your hardware before using the numbers operationally.
 
 ## Roadmap
 
-The next compatible slices are ToolAtlas manifest import, an MCP adapter, SQLite indexing, signed policy bundles, OpenTelemetry spans, and a distributed gateway mode. Each feature must preserve the domain contract and keep the core free of execution privileges.
+The next compatible slices are ToolAtlas manifest import, an MCP adapter, SQLite indexing, signed policy bundles, OpenTelemetry spans, and a distributed gateway mode. v0.2 prioritizes contract testing because it makes policy changes reviewable before adding transport complexity. Each feature must preserve the domain contract and keep the core free of execution privileges.
 
 ## Contributing and security
 
