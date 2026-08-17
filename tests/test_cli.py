@@ -44,6 +44,32 @@ def test_cli_verify_receipts_returns_nonzero_for_tampering(tmp_path: Path) -> No
     assert verified.exit_code == 2
 
 
+def test_cli_explain_and_contract_test() -> None:
+    runner = CliRunner()
+    explained = runner.invoke(
+        main,
+        [
+            "explain",
+            str(ROOT / "examples/policy.yml"),
+            str(ROOT / "examples/read-request.json"),
+        ],
+    )
+    assert explained.exit_code == 0
+    assert '"receipt_digest": null' in explained.output
+    contracts = runner.invoke(
+        main,
+        [
+            "test-policy",
+            str(ROOT / "examples/policy.yml"),
+            str(ROOT / "examples/policy-tests.yml"),
+            "--format",
+            "junit",
+        ],
+    )
+    assert contracts.exit_code == 0
+    assert '<testsuite name="baseline-policy-contracts"' in contracts.output
+
+
 def test_cli_missing_policy_fails() -> None:
     result = CliRunner().invoke(main, ["validate", "/missing/policy.yml"])
     assert result.exit_code != 0

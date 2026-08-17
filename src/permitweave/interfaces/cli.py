@@ -7,7 +7,9 @@ from typing import Any
 import click
 import uvicorn
 
+from permitweave.adapters.contract_loader import load_contract_suite
 from permitweave.adapters.policy_loader import load_policy
+from permitweave.application.contracts import report_as_json, report_as_junit, run_contract_tests
 from permitweave.application.engine import compile_policy
 from permitweave.application.receipts import ReceiptChain
 from permitweave.application.service import evaluate
@@ -52,6 +54,40 @@ def decide_command(policy: Path, request: Path, receipts: Path) -> None:
             indent=2,
         )
     )
+
+
+@main.command()
+@click.argument("policy", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("request", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+def explain(policy: Path, request: Path) -> None:
+    """Explain a decision without writing a receipt or executing a tool."""
+    compiled = compile_policy(load_policy(policy))
+    payload: Any = json.loads(request.read_text(encoding="utf-8"))
+    result = evaluate(compiled, ToolCallRequest.model_validate(payload))
+    click.echo(json.dumps(result.model_dump(mode="json"), indent=2))
+
+
+@main.command("test-policy")
+@click.argument("policy", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("suite", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "--format",
+    "output_format",
+    type=click.Choice(["json", "junit"]),
+    default="json",
+    show_default=True,
+)
+@click.option("--output", type=click.Path(path_type=Path), default=None)
+def test_policy(policy: Path, suite: Path, output_format: str, output: Path | None) -> None:
+    """Run deterministic policy contract tests for CI."""
+    report = run_contract_tests(compile_policy(load_policy(policy)), load_contract_suite(suite))
+    rendered = report_as_junit(report) if output_format == "junit" else report_as_json(report)
+    if output:
+        output.write_text(rendered + "\\n", encoding="utf-8")
+    else:
+        click.echo(rendered)
+    if not report.is_success:
+        raise click.exceptions.Exit(1)
 
 
 @main.command("verify-receipts")

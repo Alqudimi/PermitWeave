@@ -20,7 +20,7 @@ class ErrorBody(BaseModel):
 
 
 def create_app(policy_path: Path, receipt_path: Path) -> FastAPI:
-    app = FastAPI(title="PermitWeave", version="0.1.0")
+    app = FastAPI(title="PermitWeave", version="0.2.0")
     chain = ReceiptChain(receipt_path)
 
     @app.get("/health")
@@ -36,6 +36,16 @@ def create_app(policy_path: Path, receipt_path: Path) -> FastAPI:
                 status_code=422, detail={"code": str(exc), "message": "Invalid policy"}
             ) from exc
         return {"status": "valid", "policy_digest": compiled.digest}
+
+    @app.post("/v1/decisions/explain", response_model=Decision)
+    def explain_decision(request: ToolCallRequest) -> Decision:
+        try:
+            compiled = compile_policy(load_policy(policy_path))
+            return evaluate(compiled, request)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422, detail={"code": str(exc), "message": "Request rejected"}
+            ) from exc
 
     @app.post("/v1/decisions", response_model=Decision)
     def decision(request: ToolCallRequest) -> Decision:

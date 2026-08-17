@@ -1,0 +1,35 @@
+schema_version: 1
+name: baseline-policy-contracts
+cases:
+  - id: read-is-allowed
+    actor: developer-agent
+    tool: read_repository
+    arguments:
+      path: README.md
+    capabilities: [repo:read]
+    side_effect: PURE
+    expected_effect: ALLOW
+    expected_reason_code: RULE_ALLOW
+    expected_rule_ids: [allow-read-repository]
+  - id: publish-requires-approval
+    actor: release-bot
+    tool: publish_release
+    capabilities: [release:publish]
+    side_effect: EXTERNAL_WRITE
+    expected_effect: REQUIRE_APPROVAL
+    expected_reason_code: RULE_REQUIRE_APPROVAL
+    expected_rule_ids: [approve-publish]
+  - id: destructive-is-denied
+    actor: developer-agent
+    tool: delete_repository
+    capabilities: [repo:write]
+    side_effect: DESTRUCTIVE
+    expected_effect: DENY
+    expected_reason_code: RULE_DENY
+    expected_rule_ids: [deny-destructive]
+  - id: unknown-tool-is-denied
+    actor: developer-agent
+    tool: unknown_tool
+    side_effect: PURE
+    expected_effect: DENY
+    expected_reason_code: DEFAULT_DENY
