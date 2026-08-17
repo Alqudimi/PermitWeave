@@ -37,5 +37,7 @@ jobs:
           path: policy-contracts.xml
       - name: Dependency audit
         run: pip-audit
-      - name: Build
+      - name: Build Python package
         run: python -m build
+      - name: Build Docker image
+        run: docker build --tag permitweave:ci .
