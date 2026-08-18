@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from permitweave.domain.integrity import sha256
+from permitweave.domain.integrity import canonical_policy_payload, sha256
 from permitweave.domain.models import DecisionEffect, PolicyDocument, PolicyRule, ToolCallRequest
 
 
@@ -17,7 +17,7 @@ def compile_policy(document: PolicyDocument) -> CompiledPolicy:
     ids = [rule.id for rule in document.rules]
     if len(ids) != len(set(ids)):
         raise ValueError("POLICY_DUPLICATE_RULE_ID")
-    payload = document.model_dump(mode="json")
+    payload = canonical_policy_payload(document)
     return CompiledPolicy(document=document, digest=sha256(payload), rules=tuple(document.rules))
 
 
