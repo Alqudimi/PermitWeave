@@ -35,6 +35,16 @@ jobs:
         with:
           name: policy-contract-report
           path: policy-contracts.xml
+      - name: Signed bundle smoke test
+        run: |
+          mkdir -p .ci-keys
+          permitweave keygen --private-key .ci-keys/private.pem --public-key .ci-keys/public.pem
+          permitweave sign-policy examples/policy.yml .ci-keys/policy.bundle.json \
+            --private-key .ci-keys/private.pem --key-id ci-key --issuer github-actions \
+            --expires-at 2030-01-01T00:00:00Z
+          permitweave verify-bundle .ci-keys/policy.bundle.json --public-key .ci-keys/public.pem
+          permitweave decide-bundle .ci-keys/policy.bundle.json examples/read-request.json \
+            --public-key .ci-keys/public.pem --receipts .ci-keys/receipts.jsonl
       - name: Dependency audit
         run: pip-audit
       - name: Build Python package

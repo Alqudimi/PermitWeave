@@ -22,3 +22,19 @@ A receipt stores the previous receipt digest, redacted request, decision project
 ## Extension points
 
 Future adapters can translate MCP `tools/call`, OpenAI-style tool calls, or internal RPC messages into `ToolCallRequest` without changing the policy engine. A future storage port can index receipts in SQLite while retaining the JSONL canonical record. A future policy signer can validate policy provenance before compilation. These extensions are intentionally not part of the 0.1.0 security claim.
+
+## Signed bundle boundary
+
+In v0.3, signed policy bundles add a provenance boundary before `CompiledPolicy`. The bundle loader validates bounded JSON, the verifier checks the explicit public-key trust root, timestamps, canonical policy digest, and Ed25519 signature, and only then does the application compile the embedded `PolicyDocument`. A failed verification has no unsigned fallback in `decide-bundle`.
+
+```text
+Signed JSON bundle -> schema validation -> timestamp/digest/signature verification
+                                                       |
+                                                       v
+                                             PolicyDocument -> CompiledPolicy
+                                                       |
+                                                       v
+                                             Decision -> redacted receipt
+```
+
+The signing layer is deliberately offline-first. It does not fetch keys or issuer metadata, and it does not persist private keys. Key rotation is represented by a new `key_id` and an operator-managed public-key trust set.

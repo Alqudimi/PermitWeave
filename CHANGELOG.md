@@ -2,7 +2,22 @@
 
 All notable changes to PermitWeave are documented here.
 
-## [0.2.0] - Unreleased
+## [0.3.0] - Unreleased
+
+### Added
+
+- Ed25519 signed policy bundles with canonical payloads and policy digest binding.
+- Keypair generation, policy signing, bundle verification, and verified decision CLI commands.
+- Explicit issuer, key ID, creation, and expiry metadata with fail-closed verification.
+- Regression tests for tampering, expiry, wrong keys, and end-to-end CLI lifecycle.
+
+### Security
+
+- Signed bundles are verified before compilation and decision evaluation.
+- Private keys are supplied by the operator and are never generated into the repository.
+- Public-key trust roots remain explicit; PermitWeave does not fetch keys from the network.
+
+## [0.2.0] - 2026-08-17
 
 ### Added
 

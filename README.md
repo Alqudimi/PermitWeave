@@ -22,6 +22,7 @@ Static capability scanners answer what an agent *could* reach, while observabili
 | Tamper evidence | Canonical JSON and a hash chain detect receipt modification. |
 | CLI and HTTP | The same application service powers automation and local gateway use. |
 | Policy contract tests | Declarative allow/deny/approval cases become a deterministic CI gate. |
+| Signed policy bundles | Ed25519 provenance and expiry verification before compilation. |
 | Side-effect-free explain | Inspect a decision without writing receipts or executing tools. |
 
 ## Quick start
@@ -38,6 +39,12 @@ permitweave validate examples/policy.yml
 permitweave explain examples/policy.yml examples/read-request.json
 permitweave decide examples/policy.yml examples/read-request.json
 permitweave test-policy examples/policy.yml examples/policy-tests.yml
+permitweave keygen --private-key .permitweave/private.pem --public-key .permitweave/public.pem
+permitweave sign-policy examples/policy.yml .permitweave/policy.bundle.json \
+  --private-key .permitweave/private.pem --key-id local-dev --issuer local \
+  --expires-at 2030-01-01T00:00:00Z
+permitweave verify-bundle .permitweave/policy.bundle.json \
+  --public-key .permitweave/public.pem
 permitweave verify-receipts .permitweave/receipts.jsonl
 ```
 
@@ -89,6 +96,25 @@ permitweave test-policy examples/policy.yml examples/policy-tests.yml \
 
 A changed policy that breaks an expected allow, deny, or approval decision exits with code `1`. JSON is convenient for automation, while JUnit integrates with CI test reporting. This feature deliberately does not call an LLM or execute any tool.
 
+## Signed policy bundles
+
+A policy file on disk is not automatically an approved policy. PermitWeave v0.3 can package the canonical policy document into an Ed25519-signed JSON envelope containing a key ID, issuer, creation time, expiry, and policy digest. `decide-bundle` verifies the signature and expiry before compiling or evaluating the embedded policy:
+
+```bash
+permitweave keygen --private-key .permitweave/private.pem \
+  --public-key .permitweave/public.pem
+permitweave sign-policy examples/policy.yml .permitweave/policy.bundle.json \
+  --private-key .permitweave/private.pem \
+  --key-id release-key-2026 --issuer security-team \
+  --expires-at 2030-01-01T00:00:00Z
+permitweave verify-bundle .permitweave/policy.bundle.json \
+  --public-key .permitweave/public.pem
+permitweave decide-bundle .permitweave/policy.bundle.json \
+  examples/read-request.json --public-key .permitweave/public.pem
+```
+
+Verification fails closed for tampering, an invalid digest, an expired or not-yet-valid bundle, an invalid key, or a signature made by another key. Private keys are operator inputs and must be stored outside Git; the public-key trust root is explicit and PermitWeave never fetches keys from the network. The unsigned commands remain useful for local development, but production policy loading should use verified bundles.
+
 ## Architecture
 
 ```text
@@ -128,7 +154,7 @@ Tests cover policy precedence, default deny, approval gates, destructive side ef
 
 ## Roadmap
 
-The next compatible slices are ToolAtlas manifest import, an MCP adapter, SQLite indexing, signed policy bundles, OpenTelemetry spans, and a distributed gateway mode. v0.2 prioritizes contract testing because it makes policy changes reviewable before adding transport complexity. Each feature must preserve the domain contract and keep the core free of execution privileges.
+The next compatible slices are ToolAtlas manifest import, an MCP adapter, SQLite indexing, OpenTelemetry spans, and a distributed gateway mode. v0.3 adds signed policy provenance while keeping trust roots explicit. Each feature must preserve the domain contract and keep the core free of execution privileges.
 
 ## Contributing and security
 

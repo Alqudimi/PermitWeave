@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "permitweave"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local-first, explainable runtime policy gateway for AI tool calls"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -16,6 +16,7 @@ dependencies = [
   "pydantic>=2.8,<3",
   "uvicorn[standard]>=0.30,<1",
   "PyYAML>=6.0,<7",
+  "cryptography>=50,<51",
 ]
 
 [project.optional-dependencies]
