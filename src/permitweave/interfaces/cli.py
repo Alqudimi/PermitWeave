@@ -10,11 +10,17 @@ import uvicorn
 
 from permitweave.adapters.bundle_loader import load_bundle
 from permitweave.adapters.contract_loader import load_contract_suite
+from permitweave.adapters.evidence_loader import (
+    load_contract_report,
+    load_evidence_pack,
+    load_receipts,
+)
 from permitweave.adapters.policy_loader import load_policy
 from permitweave.application.contracts import report_as_json, report_as_junit, run_contract_tests
 from permitweave.application.engine import compile_policy
 from permitweave.application.receipts import ReceiptChain
 from permitweave.application.service import evaluate
+from permitweave.domain.evidence import create_evidence_pack
 from permitweave.domain.models import ToolCallRequest
 from permitweave.domain.signing import (
     SignatureVerificationError,
@@ -208,6 +214,72 @@ def decide_bundle(bundle: Path, request: Path, public_key: Path, receipts: Path)
             indent=2,
         )
     )
+
+
+@main.command("evidence")
+@click.argument("bundle", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("output", type=click.Path(path_type=Path))
+@click.option(
+    "--public-key", type=click.Path(exists=True, dir_okay=False, path_type=Path), required=True
+)
+@click.option("--contract-report", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--receipts", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "--generated-at", default=None, help="UTC ISO-8601 timestamp for reproducible output."
+)
+def evidence(
+    bundle: Path,
+    output: Path,
+    public_key: Path,
+    contract_report: Path | None,
+    receipts: Path | None,
+    generated_at: str | None,
+) -> None:
+    """Create a portable evidence pack from verified policy artifacts."""
+    try:
+        loaded_bundle = load_bundle(bundle)
+        verify_bundle(loaded_bundle, load_public_key(public_key.read_bytes()))
+        report = load_contract_report(contract_report) if contract_report else None
+        records = load_receipts(receipts) if receipts else []
+        chain_valid, chain_reason = ReceiptChain(receipts).verify() if receipts else (None, None)
+        generated = (
+            datetime.fromisoformat(generated_at.replace("Z", "+00:00")) if generated_at else None
+        )
+        if generated is not None and generated.tzinfo is None:
+            raise ValueError("GENERATED_AT_TIMEZONE_REQUIRED")
+        pack = create_evidence_pack(
+            loaded_bundle,
+            contract_report=report,
+            receipt_chain_valid=chain_valid,
+            receipt_chain_reason=chain_reason,
+            receipt_records=records,
+            generated_at=generated,
+        )
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(pack.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    except (OSError, ValueError, SignatureVerificationError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(
+        json.dumps(
+            {"status": "created", "pack_digest": pack.pack_digest, "output": str(output)},
+            indent=2,
+        )
+    )
+
+
+@main.command("verify-evidence")
+@click.argument("pack", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+def verify_evidence(pack: Path) -> None:
+    """Verify the integrity of an evidence pack without executing tools."""
+    try:
+        loaded = load_evidence_pack(pack)
+    except (OSError, ValueError) as exc:
+        click.echo(json.dumps({"valid": False, "reason": str(exc)}), err=True)
+        raise click.exceptions.Exit(2) from exc
+    if not loaded.verify_digest():
+        click.echo(json.dumps({"valid": False, "reason": "PACK_DIGEST_MISMATCH"}), err=True)
+        raise click.exceptions.Exit(2)
+    click.echo(json.dumps({"valid": True, "pack_digest": loaded.pack_digest}))
 
 
 @main.command("verify-receipts")
