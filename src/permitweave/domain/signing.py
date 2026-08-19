@@ -106,6 +106,10 @@ def create_signed_bundle(
     return unsigned.model_copy(update={"signature": signature})
 
 
+def bundle_artifact_digest(bundle: SignedPolicyBundle) -> str:
+    return sha256({**bundle.signing_payload(), "signature": bundle.signature})
+
+
 def verify_bundle(
     bundle: SignedPolicyBundle,
     public_key: Ed25519PublicKey,
