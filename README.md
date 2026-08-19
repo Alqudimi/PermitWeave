@@ -23,6 +23,7 @@ Static capability scanners answer what an agent *could* reach, while observabili
 | CLI and HTTP | The same application service powers automation and local gateway use. |
 | Policy contract tests | Declarative allow/deny/approval cases become a deterministic CI gate. |
 | Signed policy bundles | Ed25519 provenance and expiry verification before compilation. |
+| Decision evidence packs | Portable, deterministic review artifacts joining policy, contracts, receipts, and decision summaries. |
 | Side-effect-free explain | Inspect a decision without writing receipts or executing tools. |
 
 ## Quick start
@@ -45,6 +46,10 @@ permitweave sign-policy examples/policy.yml .permitweave/policy.bundle.json \
   --expires-at 2030-01-01T00:00:00Z
 permitweave verify-bundle .permitweave/policy.bundle.json \
   --public-key .permitweave/public.pem
+permitweave evidence .permitweave/policy.bundle.json .permitweave/evidence.json \
+  --public-key .permitweave/public.pem \
+  --generated-at 2026-08-19T12:00:00Z
+permitweave verify-evidence .permitweave/evidence.json
 permitweave verify-receipts .permitweave/receipts.jsonl
 ```
 
@@ -115,6 +120,23 @@ permitweave decide-bundle .permitweave/policy.bundle.json \
 
 Verification fails closed for tampering, an invalid digest, an expired or not-yet-valid bundle, an invalid key, or a signature made by another key. Private keys are operator inputs and must be stored outside Git; the public-key trust root is explicit and PermitWeave never fetches keys from the network. The unsigned commands remain useful for local development, but production policy loading should use verified bundles.
 
+## Decision evidence packs
+
+The `evidence` command creates one portable JSON artifact for change review or incident analysis. It records the verified bundle digest, signer key ID, issuer, policy digest and expiry, contract-suite status, receipt-chain status, and redacted decision summaries. It does not include private keys or request arguments. Pass `--generated-at` when a reproducible artifact is required; `verify-evidence` recomputes the pack digest without executing tools.
+
+```bash
+permitweave test-policy examples/policy.yml examples/policy-tests.yml \
+  --output .permitweave/contracts.json
+permitweave evidence .permitweave/policy.bundle.json .permitweave/evidence.json \
+  --public-key .permitweave/public.pem \
+  --contract-report .permitweave/contracts.json \
+  --receipts .permitweave/receipts.jsonl \
+  --generated-at 2026-08-19T12:00:00Z
+permitweave verify-evidence .permitweave/evidence.json
+```
+
+The pack is evidence material, not a compliance certification and not proof that the policy content is substantively safe. It is designed to connect existing deterministic artifacts without requiring a database, hosted dashboard, or remote attestation service.
+
 ## Architecture
 
 ```text
@@ -154,7 +176,7 @@ Tests cover policy precedence, default deny, approval gates, destructive side ef
 
 ## Roadmap
 
-The next compatible slices are ToolAtlas manifest import, an MCP adapter, SQLite indexing, OpenTelemetry spans, and a distributed gateway mode. v0.3 adds signed policy provenance while keeping trust roots explicit. Each feature must preserve the domain contract and keep the core free of execution privileges.
+The next compatible slices are ToolAtlas manifest import, an MCP adapter, SQLite indexing, OpenTelemetry spans, and a distributed gateway mode. v0.4 adds portable decision evidence while keeping the core offline-first. Each feature must preserve the domain contract and keep the core free of execution privileges.
 
 ## Contributing and security
 

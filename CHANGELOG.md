@@ -2,7 +2,21 @@
 
 All notable changes to PermitWeave are documented here.
 
-## [0.3.0] - Unreleased
+## [0.4.0] - Unreleased
+
+### Added
+
+- Deterministic Decision Evidence Packs joining signed bundle provenance, contract status, receipt-chain verification, and redacted decision summaries.
+- `evidence` and `verify-evidence` CLI commands with reproducible `--generated-at` support.
+- Evidence-pack schema and threat-model documentation.
+
+### Security
+
+- Evidence generation verifies the signed policy bundle before producing the artifact.
+- Evidence packs contain no private keys and decision summaries exclude request arguments.
+- Pack integrity is protected by a canonical SHA-256 digest and verification fails closed.
+
+## [0.3.0] - 2026-08-18
 
 ### Added
 

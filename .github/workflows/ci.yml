@@ -45,6 +45,12 @@ jobs:
           permitweave verify-bundle .ci-keys/policy.bundle.json --public-key .ci-keys/public.pem
           permitweave decide-bundle .ci-keys/policy.bundle.json examples/read-request.json \
             --public-key .ci-keys/public.pem --receipts .ci-keys/receipts.jsonl
+          permitweave test-policy examples/policy.yml examples/policy-tests.yml \
+            --output .ci-keys/contracts.json
+          permitweave evidence .ci-keys/policy.bundle.json .ci-keys/evidence.json \
+            --public-key .ci-keys/public.pem --contract-report .ci-keys/contracts.json \
+            --receipts .ci-keys/receipts.jsonl --generated-at 2026-08-19T12:00:00Z
+          permitweave verify-evidence .ci-keys/evidence.json
       - name: Dependency audit
         run: pip-audit
       - name: Build Python package
