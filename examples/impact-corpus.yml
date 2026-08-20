@@ -1,0 +1,39 @@
+schema_version: 1
+name: release-policy-impact
+requests:
+  - id: repository-read
+    request:
+      request_id: impact-read-001
+      actor: developer
+      tool: read_repository
+      arguments: {}
+      capabilities: [repo:read]
+      side_effect: PURE
+      correlation_id: impact-corpus
+  - id: release-publish
+    request:
+      request_id: impact-publish-001
+      actor: release-bot
+      tool: publish_release
+      arguments: {version: v0.5.0}
+      capabilities: [release:publish]
+      side_effect: EXTERNAL_WRITE
+      correlation_id: impact-corpus
+  - id: destructive-cleanup
+    request:
+      request_id: impact-delete-001
+      actor: operator
+      tool: delete_repository
+      arguments: {}
+      capabilities: [repo:admin]
+      side_effect: DESTRUCTIVE
+      correlation_id: impact-corpus
+  - id: unknown-tool
+    request:
+      request_id: impact-unknown-001
+      actor: analyst
+      tool: list_audit_log
+      arguments: {}
+      capabilities: [audit:read]
+      side_effect: PURE
+      correlation_id: impact-corpus

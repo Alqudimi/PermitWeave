@@ -1,0 +1,22 @@
+schema_version: 1
+default_effect: ALLOW
+redacted_fields:
+  - token
+  - api_key
+rules:
+  - id: allow-read-repository
+    effect: ALLOW
+    tools: [read_repository]
+    required_capabilities: [repo:read]
+    side_effects: [PURE]
+    reason: Read-only repository access is allowed.
+  - id: approve-publish
+    effect: ALLOW
+    tools: [publish_release]
+    required_capabilities: [release:publish]
+    side_effects: [EXTERNAL_WRITE]
+    reason: Publishing is allowed in the candidate policy.
+  - id: deny-destructive
+    effect: DENY
+    side_effects: [DESTRUCTIVE]
+    reason: Destructive actions remain denied.
