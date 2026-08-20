@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: install test contract-test benchmark lint typecheck audit build demo
+.PHONY: install test contract-test impact-test benchmark lint typecheck audit build demo
 
 install:
 	$(PYTHON) -m pip install -e '.[dev]'
@@ -10,6 +10,9 @@ test:
 
 contract-test:
 	permitweave test-policy examples/policy.yml examples/policy-tests.yml --format json
+
+impact-test:
+	permitweave impact examples/policy.yml examples/policy-candidate.yml examples/impact-corpus.yml
 
 benchmark:
 	PYTHONPATH=src $(PYTHON) scripts/benchmark_policy.py

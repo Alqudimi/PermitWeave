@@ -2,7 +2,21 @@
 
 All notable changes to PermitWeave are documented here.
 
-## [0.4.0] - Unreleased
+## [0.5.0] - Unreleased
+
+### Added
+
+- Deterministic Policy Impact Analysis comparing baseline and candidate authorization behavior over a typed request corpus.
+- Impact classes for unchanged, newly allowed, newly denied, approval changes, reason-code changes, and rule-match changes.
+- `impact` CLI command with repeatable `--fail-on` drift gates for CI.
+- Example policy corpus and dedicated impact documentation.
+
+### Security
+
+- Impact analysis reuses the production decision engine and performs no tool execution, network access, or model inference.
+- Reports are digest-protected and explicitly limited to the supplied corpus; they are not equivalence proofs for unseen requests.
+
+## [0.4.0] - 2026-08-19
 
 ### Added
 

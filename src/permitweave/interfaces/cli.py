@@ -15,12 +15,15 @@ from permitweave.adapters.evidence_loader import (
     load_evidence_pack,
     load_receipts,
 )
+from permitweave.adapters.impact_loader import load_impact_corpus
 from permitweave.adapters.policy_loader import load_policy
 from permitweave.application.contracts import report_as_json, report_as_junit, run_contract_tests
 from permitweave.application.engine import compile_policy
+from permitweave.application.impact import analyze_impact, forbidden_changes
 from permitweave.application.receipts import ReceiptChain
 from permitweave.application.service import evaluate
 from permitweave.domain.evidence import create_evidence_pack
+from permitweave.domain.impact import ImpactClass
 from permitweave.domain.models import ToolCallRequest
 from permitweave.domain.signing import (
     SignatureVerificationError,
@@ -214,6 +217,46 @@ def decide_bundle(bundle: Path, request: Path, public_key: Path, receipts: Path)
             indent=2,
         )
     )
+
+
+@main.command("impact")
+@click.argument("baseline", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("candidate", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("corpus", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--output", type=click.Path(path_type=Path), default=None)
+@click.option(
+    "--fail-on",
+    multiple=True,
+    type=click.Choice(
+        [impact.value for impact in ImpactClass if impact is not ImpactClass.UNCHANGED]
+    ),
+    help="Fail with exit code 1 when this impact class appears; repeatable.",
+)
+def impact(
+    baseline: Path,
+    candidate: Path,
+    corpus: Path,
+    output: Path | None,
+    fail_on: tuple[str, ...],
+) -> None:
+    """Compare authorization behavior between two policies over a request corpus."""
+    try:
+        report = analyze_impact(
+            compile_policy(load_policy(baseline)),
+            compile_policy(load_policy(candidate)),
+            load_impact_corpus(corpus),
+        )
+        rendered = report.model_dump_json(indent=2)
+        if output:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(rendered + "\n", encoding="utf-8")
+        else:
+            click.echo(rendered)
+        forbidden = forbidden_changes(report, {ImpactClass(value) for value in fail_on})
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    if forbidden:
+        raise click.exceptions.Exit(1)
 
 
 @main.command("evidence")

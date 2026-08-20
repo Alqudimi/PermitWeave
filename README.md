@@ -24,6 +24,7 @@ Static capability scanners answer what an agent *could* reach, while observabili
 | Policy contract tests | Declarative allow/deny/approval cases become a deterministic CI gate. |
 | Signed policy bundles | Ed25519 provenance and expiry verification before compilation. |
 | Decision evidence packs | Portable, deterministic review artifacts joining policy, contracts, receipts, and decision summaries. |
+| Policy impact analysis | Compare baseline and candidate authorization behavior before rollout, with CI drift gates. |
 | Side-effect-free explain | Inspect a decision without writing receipts or executing tools. |
 
 ## Quick start
@@ -120,6 +121,20 @@ permitweave decide-bundle .permitweave/policy.bundle.json \
 
 Verification fails closed for tampering, an invalid digest, an expired or not-yet-valid bundle, an invalid key, or a signature made by another key. Private keys are operator inputs and must be stored outside Git; the public-key trust root is explicit and PermitWeave never fetches keys from the network. The unsigned commands remain useful for local development, but production policy loading should use verified bundles.
 
+## Policy impact analysis
+
+Before signing or deploying a candidate policy, compare it with the current baseline over a typed request corpus. The report classifies unchanged behavior, newly allowed or denied calls, approval changes, reason-code changes, and rule-match changes. Use `--fail-on` to make a forbidden behavioral delta fail CI.
+
+```bash
+permitweave impact examples/policy.yml examples/policy-candidate.yml \
+  examples/impact-corpus.yml --output .permitweave/impact.json \
+  --fail-on NEWLY_ALLOWED --fail-on NEWLY_DENIED
+```
+
+The analysis is deterministic and reuses the production decision engine; it never executes tools, contacts a network, or calls an LLM. Its conclusion is limited to the supplied corpus, so it is a change-review signal rather than a proof of equivalence over every possible request.
+
+See [docs/impact-analysis.md](docs/impact-analysis.md) for the schema, classifications, and CI guidance.
+
 ## Decision evidence packs
 
 The `evidence` command creates one portable JSON artifact for change review or incident analysis. It records the verified bundle digest, signer key ID, issuer, policy digest and expiry, contract-suite status, receipt-chain status, and redacted decision summaries. It does not include private keys or request arguments. Pass `--generated-at` when a reproducible artifact is required; `verify-evidence` recomputes the pack digest without executing tools.
@@ -176,7 +191,7 @@ Tests cover policy precedence, default deny, approval gates, destructive side ef
 
 ## Roadmap
 
-The next compatible slices are ToolAtlas manifest import, an MCP adapter, SQLite indexing, OpenTelemetry spans, and a distributed gateway mode. v0.4 adds portable decision evidence while keeping the core offline-first. Each feature must preserve the domain contract and keep the core free of execution privileges.
+The next compatible slices are ToolAtlas manifest import, an MCP adapter, SQLite indexing, OpenTelemetry spans, and a distributed gateway mode. v0.5 adds pre-deployment policy impact analysis while keeping the core offline-first. Each feature must preserve the domain contract and keep the core free of execution privileges.
 
 ## Contributing and security
 
