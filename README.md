@@ -25,6 +25,7 @@ Static capability scanners answer what an agent *could* reach, while observabili
 | Signed policy bundles | Ed25519 provenance and expiry verification before compilation. |
 | Decision evidence packs | Portable, deterministic review artifacts joining policy, contracts, receipts, and decision summaries. |
 | Policy impact analysis | Compare baseline and candidate authorization behavior before rollout, with CI drift gates. |
+| Session policy sequences | Simulate ordered calls with bounded per-session limits and a first-blocked CI gate. |
 | Side-effect-free explain | Inspect a decision without writing receipts or executing tools. |
 
 ## Quick start
@@ -52,6 +53,8 @@ permitweave evidence .permitweave/policy.bundle.json .permitweave/evidence.json 
   --generated-at 2026-08-19T12:00:00Z
 permitweave verify-evidence .permitweave/evidence.json
 permitweave verify-receipts .permitweave/receipts.jsonl
+permitweave sequence examples/session-policy.yml examples/session-sequence.yml \
+  --output .permitweave/session-sequence.json --fail-on-block
 ```
 
 The example request is allowed and the `token` argument appears only as `[REDACTED]` in the receipt.
@@ -135,6 +138,28 @@ The analysis is deterministic and reuses the production decision engine; it neve
 
 See [docs/impact-analysis.md](docs/impact-analysis.md) for the schema, classifications, and CI guidance.
 
+## Session policy sequences
+
+Some controls depend on session history rather than one request in isolation. v0.6 simulates an ordered request trace with deterministic in-memory counters. A rule can set `max_calls_per_session`; later matching calls receive `SESSION_CALL_LIMIT` and are reported as blocked without executing any tool:
+
+```yaml
+- id: allow-read-once
+  effect: ALLOW
+  tools: [read_repository]
+  required_capabilities: [repo:read]
+  side_effects: [PURE]
+  max_calls_per_session: 1
+```
+
+Run the example sequence as a review artifact or CI gate:
+
+```bash
+permitweave sequence examples/session-policy.yml examples/session-sequence.yml \
+  --output .permitweave/session-sequence.json --fail-on-block
+```
+
+The example intentionally blocks the second repository read. The report includes per-step decisions, post-step counters, aggregate counts, first blocked position, and a canonical digest. It is a deterministic simulation, not a distributed session store, replay-protection mechanism, sandbox, or substitute for enforcement by the actual tool executor. See [docs/session-sequences.md](docs/session-sequences.md).
+
 ## Decision evidence packs
 
 The `evidence` command creates one portable JSON artifact for change review or incident analysis. It records the verified bundle digest, signer key ID, issuer, policy digest and expiry, contract-suite status, receipt-chain status, and redacted decision summaries. It does not include private keys or request arguments. Pass `--generated-at` when a reproducible artifact is required; `verify-evidence` recomputes the pack digest without executing tools.
@@ -191,7 +216,7 @@ Tests cover policy precedence, default deny, approval gates, destructive side ef
 
 ## Roadmap
 
-The next compatible slices are ToolAtlas manifest import, an MCP adapter, SQLite indexing, OpenTelemetry spans, and a distributed gateway mode. v0.5 adds pre-deployment policy impact analysis while keeping the core offline-first. Each feature must preserve the domain contract and keep the core free of execution privileges.
+The next compatible slices are ToolAtlas manifest import, an MCP adapter, SQLite indexing, OpenTelemetry spans, and a distributed gateway mode. v0.6 adds history-aware sequence simulation while keeping session state explicit, bounded, and offline-first. Each feature must preserve the domain contract and keep the core free of execution privileges.
 
 ## Contributing and security
 

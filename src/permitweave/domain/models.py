@@ -54,6 +54,7 @@ class PolicyRule(BaseModel):
     side_effects: frozenset[SideEffect] = frozenset()
     approval_group: str | None = Field(default=None, max_length=128)
     reason: str = Field(min_length=1, max_length=500)
+    max_calls_per_session: int | None = Field(default=None, ge=1, le=100000)
 
     @field_validator("actors", "tools", "required_capabilities", mode="before")
     @classmethod

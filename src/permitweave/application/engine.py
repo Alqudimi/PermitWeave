@@ -34,11 +34,25 @@ def _matches(rule: PolicyRule, request: ToolCallRequest) -> bool:
 
 
 def decide(
-    policy: CompiledPolicy, request: ToolCallRequest
+    policy: CompiledPolicy,
+    request: ToolCallRequest,
+    *,
+    session_rule_counts: dict[str, int] | None = None,
 ) -> tuple[DecisionEffect, str, str, tuple[str, ...]]:
     matches = tuple(rule for rule in policy.rules if _matches(rule, request))
     if matches:
         selected = matches[0]
+        if (
+            session_rule_counts is not None
+            and selected.max_calls_per_session is not None
+            and session_rule_counts.get(selected.id, 0) >= selected.max_calls_per_session
+        ):
+            return (
+                DecisionEffect.DENY,
+                "SESSION_CALL_LIMIT",
+                f"Session call limit reached for rule {selected.id}",
+                tuple(rule.id for rule in matches),
+            )
         code = f"RULE_{selected.effect.value}"
         if selected.effect is DecisionEffect.REQUIRE_APPROVAL and not selected.approval_group:
             raise ValueError("POLICY_APPROVAL_GROUP_REQUIRED")

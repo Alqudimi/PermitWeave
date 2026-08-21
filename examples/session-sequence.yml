@@ -1,0 +1,24 @@
+schema_version: 1
+name: repeated-read-session
+requests:
+  - request_id: session-read-001
+    actor: developer
+    tool: read_repository
+    arguments: {}
+    capabilities: [repo:read]
+    side_effect: PURE
+    correlation_id: session-demo
+  - request_id: session-read-002
+    actor: developer
+    tool: read_repository
+    arguments: {}
+    capabilities: [repo:read]
+    side_effect: PURE
+    correlation_id: session-demo
+  - request_id: session-publish-001
+    actor: release-bot
+    tool: publish_release
+    arguments: {version: v0.6.0}
+    capabilities: [release:publish]
+    side_effect: EXTERNAL_WRITE
+    correlation_id: session-demo

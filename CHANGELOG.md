@@ -2,6 +2,21 @@
 
 All notable changes to PermitWeave are documented here.
 
+## [0.6.0] - 2026-08-21
+
+### Added
+
+- Session Policy Sequences for deterministic simulation of ordered tool-call traces with bounded in-memory session counters.
+- `max_calls_per_session` rule constraint with stable `SESSION_CALL_LIMIT` blocking reason.
+- `sequence` CLI command with JSON reports, per-step counter snapshots, first-blocked position, canonical report digest, and optional `--fail-on-block` CI gate.
+- Session sequence examples and focused tests covering determinism, order-sensitive limits, report integrity, and CLI behavior.
+- Session sequence schema, semantics, threat boundary, and operational guidance in `docs/session-sequences.md`.
+
+### Security
+
+- Sequence simulation performs no tool execution, network access, model inference, or external state mutation.
+- Session state is explicit and bounded to the current invocation; v0.6 does not claim distributed coordination, replay protection, crash recovery, or executor enforcement.
+
 ## [0.5.0] - Unreleased
 
 ### Added

@@ -17,10 +17,12 @@ from permitweave.adapters.evidence_loader import (
 )
 from permitweave.adapters.impact_loader import load_impact_corpus
 from permitweave.adapters.policy_loader import load_policy
+from permitweave.adapters.sequence_loader import load_sequence
 from permitweave.application.contracts import report_as_json, report_as_junit, run_contract_tests
 from permitweave.application.engine import compile_policy
 from permitweave.application.impact import analyze_impact, forbidden_changes
 from permitweave.application.receipts import ReceiptChain
+from permitweave.application.sequences import simulate_sequence
 from permitweave.application.service import evaluate
 from permitweave.domain.evidence import create_evidence_pack
 from permitweave.domain.impact import ImpactClass
@@ -217,6 +219,34 @@ def decide_bundle(bundle: Path, request: Path, public_key: Path, receipts: Path)
             indent=2,
         )
     )
+
+
+@main.command("sequence")
+@click.argument("policy", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("sequence", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--output", type=click.Path(path_type=Path), default=None)
+@click.option(
+    "--fail-on-block", is_flag=True, help="Exit with code 1 when a session call is blocked."
+)
+def sequence(
+    policy: Path,
+    sequence: Path,
+    output: Path | None,
+    fail_on_block: bool,
+) -> None:
+    """Simulate an ordered session and enforce per-rule call limits."""
+    try:
+        report = simulate_sequence(compile_policy(load_policy(policy)), load_sequence(sequence))
+        rendered = report.model_dump_json(indent=2)
+        if output:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(rendered + "\n", encoding="utf-8")
+        else:
+            click.echo(rendered)
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    if fail_on_block and report.blocked:
+        raise click.exceptions.Exit(1)
 
 
 @main.command("impact")
