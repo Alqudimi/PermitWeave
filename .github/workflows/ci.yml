@@ -53,6 +53,11 @@ jobs:
           permitweave verify-evidence .ci-keys/evidence.json
           permitweave impact examples/policy.yml examples/policy-candidate.yml \
             examples/impact-corpus.yml --output .ci-keys/impact.json
+      - name: Session sequence smoke test
+        run: |
+          permitweave sequence examples/session-policy.yml examples/session-sequence.yml \
+            --output session-sequence.json
+          python -c "import json; r=json.load(open('session-sequence.json')); assert r['blocked'] == 1 and r['first_blocked_position'] == 2"
       - name: Dependency audit
         run: pip-audit
       - name: Build Python package
