@@ -2,6 +2,12 @@
 
 All notable changes to PermitWeave are documented here.
 
+## [0.6.1] - 2026-08-22
+
+### Fixed
+
+- Sequence report records now expose session rule counters after each step, matching the documented post-step semantics and improving audit readability.
+
 ## [0.6.0] - 2026-08-21
 
 ### Added

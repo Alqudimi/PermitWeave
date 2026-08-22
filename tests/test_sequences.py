@@ -27,7 +27,9 @@ def test_sequence_blocks_second_matching_call_and_is_deterministic() -> None:
     assert first.blocked == 1
     assert first.first_blocked_position == 2
     assert first.records[0].status is SequenceStatus.ACCEPTED
+    assert first.records[0].session_rule_counts == {"allow-read-once": 1}
     assert first.records[1].reason_code == "SESSION_CALL_LIMIT"
+    assert first.records[1].session_rule_counts == {"allow-read-once": 1}
 
 
 def test_sequence_cli_fail_on_block_writes_report(tmp_path: Path) -> None:

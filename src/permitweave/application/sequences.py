@@ -23,6 +23,9 @@ def simulate_sequence(policy: CompiledPolicy, sequence: SessionSequence) -> Sequ
         )
         if status is SequenceStatus.BLOCKED and first_blocked is None:
             first_blocked = position
+        if status is SequenceStatus.ACCEPTED:
+            for rule_id in matched:
+                counts[rule_id] = counts.get(rule_id, 0) + 1
         snapshot = dict(sorted(counts.items()))
         records.append(
             SequenceRecord(
@@ -36,9 +39,6 @@ def simulate_sequence(policy: CompiledPolicy, sequence: SessionSequence) -> Sequ
                 session_rule_counts=snapshot,
             )
         )
-        if status is SequenceStatus.ACCEPTED:
-            for rule_id in matched:
-                counts[rule_id] = counts.get(rule_id, 0) + 1
     report = SequenceReport(
         schema_version=1,
         sequence_name=sequence.name,
