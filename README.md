@@ -1,5 +1,7 @@
 # PermitWeave
 
+[![CI](https://github.com/Alqudimi/PermitWeave/actions/workflows/ci.yml/badge.svg)](https://github.com/Alqudimi/PermitWeave/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/Alqudimi/PermitWeave)](https://github.com/Alqudimi/PermitWeave/releases) [![Python](https://img.shields.io/badge/python-3.11%2B-3776AB)](https://www.python.org/) [![License](https://img.shields.io/github/license/Alqudimi/PermitWeave)](LICENSE)
+
 **A local-first, explainable runtime policy gateway for AI tool calls.**
 
 PermitWeave gives an agent tool call a deterministic checkpoint before it reaches an executor. It evaluates a versioned policy, returns `ALLOW`, `DENY`, or `REQUIRE_APPROVAL`, explains the matched rules, and writes a redacted hash-linked receipt. It is deliberately small, offline-friendly, and independent of any model provider.

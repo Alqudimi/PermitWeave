@@ -2,6 +2,15 @@
 
 All notable changes to PermitWeave are documented here.
 
+## [0.6.2] - 2026-08-24
+
+### Added
+
+- GitHub issue forms for reproducible policy/bug reports and focused feature/integration proposals.
+- Pull request checklist covering deterministic behavior, tests, documentation, and security-boundary review.
+- Tag-triggered release workflow that builds, smoke-tests, and publishes Python distributions.
+- README badges for CI, latest release, Python support, and license discoverability.
+
 ## [0.6.1] - 2026-08-22
 
 ### Fixed

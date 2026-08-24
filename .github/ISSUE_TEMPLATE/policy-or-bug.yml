@@ -1,0 +1,43 @@
+name: Policy or bug report
+description: Report a reproducible policy behavior, CLI issue, or documentation defect.
+title: ""
+labels: [triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not include secrets, credentials, private policy material, or sensitive tool arguments.
+        For suspected security vulnerabilities, follow SECURITY.md instead.
+  - type: input
+    id: version
+    attributes:
+      label: PermitWeave version
+      placeholder: "0.6.1 or commit SHA"
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Reproduction
+      description: Include the smallest policy/request/sequence that reproduces the behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, operating system, and install method.
+    validations:
+      required: true
