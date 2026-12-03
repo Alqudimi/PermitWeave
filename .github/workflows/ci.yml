@@ -31,7 +31,7 @@ jobs:
         run: permitweave test-policy examples/policy.yml examples/policy-tests.yml --format junit --output policy-contracts.xml
       - name: Upload policy contract report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: policy-contract-report
           path: policy-contracts.xml
